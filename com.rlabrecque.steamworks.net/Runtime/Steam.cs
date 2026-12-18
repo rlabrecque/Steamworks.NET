@@ -368,6 +368,10 @@ namespace Steamworks {
 		}
 	}
 
+#if UNITY_6000_5_OR_NEWER
+	// Interface pointers mirror native Steam state; Init and Clear() manage them.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	internal static class CSteamAPIContext {
 		internal static void Clear() {
 			m_pSteamClient = IntPtr.Zero;
@@ -555,6 +559,10 @@ namespace Steamworks {
 		private static IntPtr m_pSteamTimeline;
 	}
 
+#if UNITY_6000_5_OR_NEWER
+	// Interface pointers mirror native Steam state; Init and Clear() manage them.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	internal static class CSteamGameServerAPIContext {
 		internal static void Clear() {
 			m_pSteamClient = IntPtr.Zero;
