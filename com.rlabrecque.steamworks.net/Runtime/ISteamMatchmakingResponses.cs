@@ -43,6 +43,10 @@ namespace Steamworks {
 	// to cancel any in-progress queries so you don't get a callback into the destructed
 	// object and crash.
 	//-----------------------------------------------------------------------------
+#if UNITY_6000_5_OR_NEWER
+	// m_Instances maps native callback pointers to responders Steam may still call back into.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	public class ISteamMatchmakingServerListResponse {
 		// Server has responded ok with updated data
 		public delegate void ServerResponded(HServerListRequest hRequest, int iServer);
@@ -212,6 +216,10 @@ namespace Steamworks {
 	// which is in progress.  Failure to cancel in progress queries when destructing
 	// a callback handler may result in a crash when a callback later occurs.
 	//-----------------------------------------------------------------------------
+#if UNITY_6000_5_OR_NEWER
+	// m_Instances maps native callback pointers to responders Steam may still call back into.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	public class ISteamMatchmakingPingResponse {
 		// Server has responded successfully and has updated data
 		public delegate void ServerResponded(gameserveritem_t server);
@@ -318,6 +326,10 @@ namespace Steamworks {
 	// which is in progress.  Failure to cancel in progress queries when destructing
 	// a callback handler may result in a crash when a callback later occurs.
 	//-----------------------------------------------------------------------------
+#if UNITY_6000_5_OR_NEWER
+	// m_Instances maps native callback pointers to responders Steam may still call back into.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	public class ISteamMatchmakingPlayersResponse {
 		// Got data on a new player on the server -- you'll get this callback once per player
 		// on the server which you have requested player data on.
@@ -449,6 +461,10 @@ namespace Steamworks {
 	// which is in progress.  Failure to cancel in progress queries when destructing
 	// a callback handler may result in a crash when a callback later occurs.
 	//-----------------------------------------------------------------------------
+#if UNITY_6000_5_OR_NEWER
+	// m_Instances maps native callback pointers to responders Steam may still call back into.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	public class ISteamMatchmakingRulesResponse {
 		// Got data on a rule on the server -- you'll get one of these per rule defined on
 		// the server you are querying
@@ -580,6 +596,10 @@ namespace Steamworks {
 	// which is in progress.  Failure to cancel in progress queries when destructing
 	// a callback handler may result in a crash when a callback later occurs.
 	//-----------------------------------------------------------------------------
+#if UNITY_6000_5_OR_NEWER
+	// m_Instances maps native callback pointers to responders Steam may still call back into.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	public class ISteamMatchmakingServerFriendsResponse {
 		// Got data on a friend who has played on the server -- you'll get this callback once per player
 		// on the server which you have requested player data on.

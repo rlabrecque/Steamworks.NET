@@ -31,6 +31,10 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace Steamworks {
+#if UNITY_6000_5_OR_NEWER
+	// Callback registrations mirror native Steam state; InitOnPlayMode already resets m_initCount.
+	[Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
+#endif
 	public static class CallbackDispatcher {
 		public delegate void SteamworksExceptionHandler(Exception e);
 
