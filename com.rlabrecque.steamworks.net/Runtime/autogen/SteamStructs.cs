@@ -25,6 +25,7 @@ namespace Steamworks {
 		public CSteamID m_steamIDLobby;
 	}
 
+	[System.Serializable]
 	[StructLayout(LayoutKind.Sequential, Pack = 1)]
 	public struct InputAnalogActionData_t {
 		// Type of data coming from this action, this will match what got specified in the action set
@@ -37,6 +38,7 @@ namespace Steamworks {
 		public byte bActive;
 	}
 
+	[System.Serializable]
 	[StructLayout(LayoutKind.Sequential, Pack = 1)]
 	public struct InputDigitalActionData_t {
 		// The current state of this action; will be true if currently pressed
@@ -111,6 +113,7 @@ namespace Steamworks {
 	}
 
 	// Mouse motion event data, valid when m_eType is k_ERemotePlayInputMouseMotion
+	[System.Serializable]
 	[StructLayout(LayoutKind.Sequential, Pack = Packsize.value)]
 	public struct RemotePlayInputMouseMotion_t {
 		[MarshalAs(UnmanagedType.I1)]
@@ -122,6 +125,7 @@ namespace Steamworks {
 	}
 
 	// Mouse wheel event data, valid when m_eType is k_ERemotePlayInputMouseWheel
+	[System.Serializable]
 	[StructLayout(LayoutKind.Sequential, Pack = Packsize.value)]
 	public struct RemotePlayInputMouseWheel_t {
 		public ERemotePlayMouseWheelDirection m_eDirection;
@@ -129,6 +133,7 @@ namespace Steamworks {
 	}
 
 	// Key event data, valid when m_eType is k_ERemotePlayInputKeyDown or k_ERemotePlayInputKeyUp
+	[System.Serializable]
 	[StructLayout(LayoutKind.Sequential, Pack = Packsize.value)]
 	public struct RemotePlayInputKey_t {
 		public int m_eScancode;		// Keyboard scancode, common values are defined in ERemotePlayScancode

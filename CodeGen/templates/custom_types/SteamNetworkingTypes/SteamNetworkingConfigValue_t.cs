@@ -24,6 +24,7 @@ namespace Steamworks
 		/// Option value
 		public OptionValue m_val;
 
+		[System.Serializable]
 		[StructLayout(LayoutKind.Explicit)]
 		public struct OptionValue
 		{
