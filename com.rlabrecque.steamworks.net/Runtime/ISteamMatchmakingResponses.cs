@@ -12,7 +12,7 @@
 #if !DISABLESTEAMWORKS
 
 // Unity 32bit Mono on Windows crashes with ThisCall for some reason, StdCall without the 'this' ptr is the only thing that works..?
-#if (UNITY_EDITOR_WIN && !UNITY_EDITOR_64) || (!UNITY_EDITOR && UNITY_STANDALONE_WIN && !UNITY_64)
+#if UNITY_EDITOR_WIN && !UNITY_EDITOR_64
 	#define NOTHISPTR
 #endif
 
@@ -52,6 +52,9 @@ namespace Steamworks {
 		public delegate void RefreshComplete(HServerListRequest hRequest, EMatchMakingServerResponse response);
 
 		private VTable m_VTable;
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		private VTableNoThisPtr m_VTableNoThisPtr;
+#endif
 		private IntPtr m_pVTable;
 		private GCHandle m_pGCHandle;
 		private IntPtr m_pInstance;
@@ -68,13 +71,27 @@ namespace Steamworks {
 			m_ServerFailedToRespond = onServerFailedToRespond;
 			m_RefreshComplete = onRefreshComplete;
 
-			m_VTable = new VTable() {
-				m_VTServerResponded = InternalOnServerResponded,
-				m_VTServerFailedToRespond = InternalOnServerFailedToRespond,
-				m_VTRefreshComplete = InternalOnRefreshComplete
-			};
-			m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
-			Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+			if (IntPtr.Size == 4) {
+				m_VTableNoThisPtr = new VTableNoThisPtr() {
+					m_VTServerResponded = InternalOnServerRespondedNoThisPtr,
+					m_VTServerFailedToRespond = InternalOnServerFailedToRespondNoThisPtr,
+					m_VTRefreshComplete = InternalOnRefreshCompleteNoThisPtr
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTableNoThisPtr>());
+				Marshal.StructureToPtr(m_VTableNoThisPtr, m_pVTable, false);
+			}
+			else
+#endif
+			{
+				m_VTable = new VTable() {
+					m_VTServerResponded = InternalOnServerResponded,
+					m_VTServerFailedToRespond = InternalOnServerFailedToRespond,
+					m_VTRefreshComplete = InternalOnRefreshComplete
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
+				Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+			}
 
 			m_pGCHandle = GCHandle.Alloc(m_pVTable, GCHandleType.Pinned);
 			m_pInstance = m_pGCHandle.AddrOfPinnedObject();
@@ -182,6 +199,54 @@ namespace Steamworks {
 		}
 #endif
 
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		private delegate void InternalServerRespondedNoThisPtr(HServerListRequest hRequest, int iServer);
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		private delegate void InternalServerFailedToRespondNoThisPtr(HServerListRequest hRequest, int iServer);
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		private delegate void InternalRefreshCompleteNoThisPtr(HServerListRequest hRequest, EMatchMakingServerResponse response);
+		private void InternalOnServerRespondedNoThisPtr(HServerListRequest hRequest, int iServer) {
+			try {
+				m_ServerResponded(hRequest, iServer);
+			}
+			catch (Exception e) {
+				CallbackDispatcher.ExceptionHandler(e);
+			}
+		}
+		private void InternalOnServerFailedToRespondNoThisPtr(HServerListRequest hRequest, int iServer) {
+			try {
+				m_ServerFailedToRespond(hRequest, iServer);
+			}
+			catch (Exception e) {
+				CallbackDispatcher.ExceptionHandler(e);
+			}
+		}
+		private void InternalOnRefreshCompleteNoThisPtr(HServerListRequest hRequest, EMatchMakingServerResponse response) {
+			try {
+				m_RefreshComplete(hRequest, response);
+			}
+			catch (Exception e) {
+				CallbackDispatcher.ExceptionHandler(e);
+			}
+		}
+
+		[StructLayout(LayoutKind.Sequential)]
+		private class VTableNoThisPtr {
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalServerRespondedNoThisPtr m_VTServerResponded;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalServerFailedToRespondNoThisPtr m_VTServerFailedToRespond;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalRefreshCompleteNoThisPtr m_VTRefreshComplete;
+		}
+#endif
+
 		[StructLayout(LayoutKind.Sequential)]
 		private class VTable {
 			[NonSerialized]
@@ -220,6 +285,9 @@ namespace Steamworks {
 		public delegate void ServerFailedToRespond();
 
 		private VTable m_VTable;
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		private VTableNoThisPtr m_VTableNoThisPtr;
+#endif
 		private IntPtr m_pVTable;
 		private GCHandle m_pGCHandle;
 		private IntPtr m_pInstance;
@@ -234,12 +302,25 @@ namespace Steamworks {
 			m_ServerResponded = onServerResponded;
 			m_ServerFailedToRespond = onServerFailedToRespond;
 
-			m_VTable = new VTable() {
-				m_VTServerResponded = InternalOnServerResponded,
-				m_VTServerFailedToRespond = InternalOnServerFailedToRespond,
-			};
-			m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
-			Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+			if (IntPtr.Size == 4) {
+				m_VTableNoThisPtr = new VTableNoThisPtr() {
+					m_VTServerResponded = InternalOnServerRespondedNoThisPtr,
+					m_VTServerFailedToRespond = InternalOnServerFailedToRespondNoThisPtr,
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTableNoThisPtr>());
+				Marshal.StructureToPtr(m_VTableNoThisPtr, m_pVTable, false);
+			}
+			else
+#endif
+			{
+				m_VTable = new VTable() {
+					m_VTServerResponded = InternalOnServerResponded,
+					m_VTServerFailedToRespond = InternalOnServerFailedToRespond,
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
+				Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+			}
 
 			m_pGCHandle = GCHandle.Alloc(m_pVTable, GCHandleType.Pinned);
 			m_pInstance = m_pGCHandle.AddrOfPinnedObject();
@@ -291,6 +372,30 @@ namespace Steamworks {
 		}
 #endif
 
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		private delegate void InternalServerRespondedNoThisPtr(gameserveritem_t server);
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		private delegate void InternalServerFailedToRespondNoThisPtr();
+		private void InternalOnServerRespondedNoThisPtr(gameserveritem_t server) {
+			m_ServerResponded(server);
+		}
+		private void InternalOnServerFailedToRespondNoThisPtr() {
+			m_ServerFailedToRespond();
+		}
+
+		[StructLayout(LayoutKind.Sequential)]
+		private class VTableNoThisPtr {
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalServerRespondedNoThisPtr m_VTServerResponded;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalServerFailedToRespondNoThisPtr m_VTServerFailedToRespond;
+		}
+#endif
+
 		[StructLayout(LayoutKind.Sequential)]
 		private class VTable {
 			[NonSerialized]
@@ -331,6 +436,9 @@ namespace Steamworks {
 		public delegate void PlayersRefreshComplete();
 
 		private VTable m_VTable;
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		private VTableNoThisPtr m_VTableNoThisPtr;
+#endif
 		private IntPtr m_pVTable;
 		private GCHandle m_pGCHandle;
 		private IntPtr m_pInstance;
@@ -347,13 +455,27 @@ namespace Steamworks {
 			m_PlayersFailedToRespond = onPlayersFailedToRespond;
 			m_PlayersRefreshComplete = onPlayersRefreshComplete;
 
-			m_VTable = new VTable() {
-				m_VTAddPlayerToList = InternalOnAddPlayerToList,
-				m_VTPlayersFailedToRespond = InternalOnPlayersFailedToRespond,
-				m_VTPlayersRefreshComplete = InternalOnPlayersRefreshComplete
-			};
-			m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
-			Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+			if (IntPtr.Size == 4) {
+				m_VTableNoThisPtr = new VTableNoThisPtr() {
+					m_VTAddPlayerToList = InternalOnAddPlayerToListNoThisPtr,
+					m_VTPlayersFailedToRespond = InternalOnPlayersFailedToRespondNoThisPtr,
+					m_VTPlayersRefreshComplete = InternalOnPlayersRefreshCompleteNoThisPtr
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTableNoThisPtr>());
+				Marshal.StructureToPtr(m_VTableNoThisPtr, m_pVTable, false);
+			}
+			else
+#endif
+			{
+				m_VTable = new VTable() {
+					m_VTAddPlayerToList = InternalOnAddPlayerToList,
+					m_VTPlayersFailedToRespond = InternalOnPlayersFailedToRespond,
+					m_VTPlayersRefreshComplete = InternalOnPlayersRefreshComplete
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
+				Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+			}
 
 			m_pGCHandle = GCHandle.Alloc(m_pVTable, GCHandleType.Pinned);
 			m_pInstance = m_pGCHandle.AddrOfPinnedObject();
@@ -418,6 +540,39 @@ namespace Steamworks {
 		}
 #endif
 
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalAddPlayerToListNoThisPtr(IntPtr pchName, int nScore, float flTimePlayed);
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalPlayersFailedToRespondNoThisPtr();
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalPlayersRefreshCompleteNoThisPtr();
+		private void InternalOnAddPlayerToListNoThisPtr(IntPtr pchName, int nScore, float flTimePlayed) {
+			m_AddPlayerToList(InteropHelp.PtrToStringUTF8(pchName), nScore, flTimePlayed);
+		}
+		private void InternalOnPlayersFailedToRespondNoThisPtr() {
+			m_PlayersFailedToRespond();
+		}
+		private void InternalOnPlayersRefreshCompleteNoThisPtr() {
+			m_PlayersRefreshComplete();
+		}
+
+		[StructLayout(LayoutKind.Sequential)]
+		private class VTableNoThisPtr {
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalAddPlayerToListNoThisPtr m_VTAddPlayerToList;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalPlayersFailedToRespondNoThisPtr m_VTPlayersFailedToRespond;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalPlayersRefreshCompleteNoThisPtr m_VTPlayersRefreshComplete;
+		}
+#endif
+
 		[StructLayout(LayoutKind.Sequential)]
 		private class VTable {
 			[NonSerialized]
@@ -462,6 +617,9 @@ namespace Steamworks {
 		public delegate void RulesRefreshComplete();
 
 		private VTable m_VTable;
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		private VTableNoThisPtr m_VTableNoThisPtr;
+#endif
 		private IntPtr m_pVTable;
 		private GCHandle m_pGCHandle;
 		private IntPtr m_pInstance;
@@ -478,13 +636,27 @@ namespace Steamworks {
 			m_RulesFailedToRespond = onRulesFailedToRespond;
 			m_RulesRefreshComplete = onRulesRefreshComplete;
 
-			m_VTable = new VTable() {
-				m_VTRulesResponded = InternalOnRulesResponded,
-				m_VTRulesFailedToRespond = InternalOnRulesFailedToRespond,
-				m_VTRulesRefreshComplete = InternalOnRulesRefreshComplete
-			};
-			m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
-			Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+			if (IntPtr.Size == 4) {
+				m_VTableNoThisPtr = new VTableNoThisPtr() {
+					m_VTRulesResponded = InternalOnRulesRespondedNoThisPtr,
+					m_VTRulesFailedToRespond = InternalOnRulesFailedToRespondNoThisPtr,
+					m_VTRulesRefreshComplete = InternalOnRulesRefreshCompleteNoThisPtr
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTableNoThisPtr>());
+				Marshal.StructureToPtr(m_VTableNoThisPtr, m_pVTable, false);
+			}
+			else
+#endif
+			{
+				m_VTable = new VTable() {
+					m_VTRulesResponded = InternalOnRulesResponded,
+					m_VTRulesFailedToRespond = InternalOnRulesFailedToRespond,
+					m_VTRulesRefreshComplete = InternalOnRulesRefreshComplete
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
+				Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+			}
 
 			m_pGCHandle = GCHandle.Alloc(m_pVTable, GCHandleType.Pinned);
 			m_pInstance = m_pGCHandle.AddrOfPinnedObject();
@@ -549,6 +721,39 @@ namespace Steamworks {
 		}
 #endif
 
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalRulesRespondedNoThisPtr(IntPtr pchRule, IntPtr pchValue);
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalRulesFailedToRespondNoThisPtr();
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalRulesRefreshCompleteNoThisPtr();
+		private void InternalOnRulesRespondedNoThisPtr(IntPtr pchRule, IntPtr pchValue) {
+			m_RulesResponded(InteropHelp.PtrToStringUTF8(pchRule), InteropHelp.PtrToStringUTF8(pchValue));
+		}
+		private void InternalOnRulesFailedToRespondNoThisPtr() {
+			m_RulesFailedToRespond();
+		}
+		private void InternalOnRulesRefreshCompleteNoThisPtr() {
+			m_RulesRefreshComplete();
+		}
+
+		[StructLayout(LayoutKind.Sequential)]
+		private class VTableNoThisPtr {
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalRulesRespondedNoThisPtr m_VTRulesResponded;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalRulesFailedToRespondNoThisPtr m_VTRulesFailedToRespond;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalRulesRefreshCompleteNoThisPtr m_VTRulesRefreshComplete;
+		}
+#endif
+
 		[StructLayout(LayoutKind.Sequential)]
 		private class VTable {
 			[NonSerialized]
@@ -593,6 +798,9 @@ namespace Steamworks {
 		public delegate void FriendsRefreshComplete();
 
 		private VTable m_VTable;
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		private VTableNoThisPtr m_VTableNoThisPtr;
+#endif
 		private IntPtr m_pVTable;
 		private GCHandle m_pGCHandle;
 		private IntPtr m_pInstance;
@@ -609,13 +817,27 @@ namespace Steamworks {
 			m_FriendsFailedToRespond = onFriendsFailedToRespond;
 			m_FriendsRefreshComplete = onFriendsRefreshComplete;
 
-			m_VTable = new VTable() {
-				m_VTAddFriendToList = InternalOnAddFriendToList,
-				m_VTFriendsFailedToRespond = InternalOnFriendsFailedToRespond,
-				m_VTFriendsRefreshComplete = InternalOnFriendsRefreshComplete
-			};
-			m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
-			Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+			if (IntPtr.Size == 4) {
+				m_VTableNoThisPtr = new VTableNoThisPtr() {
+					m_VTAddFriendToList = InternalOnAddFriendToListNoThisPtr,
+					m_VTFriendsFailedToRespond = InternalOnFriendsFailedToRespondNoThisPtr,
+					m_VTFriendsRefreshComplete = InternalOnFriendsRefreshCompleteNoThisPtr
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTableNoThisPtr>());
+				Marshal.StructureToPtr(m_VTableNoThisPtr, m_pVTable, false);
+			}
+			else
+#endif
+			{
+				m_VTable = new VTable() {
+					m_VTAddFriendToList = InternalOnAddFriendToList,
+					m_VTFriendsFailedToRespond = InternalOnFriendsFailedToRespond,
+					m_VTFriendsRefreshComplete = InternalOnFriendsRefreshComplete
+				};
+				m_pVTable = Marshal.AllocHGlobal(Marshal.SizeOf<VTable>());
+				Marshal.StructureToPtr(m_VTable, m_pVTable, false);
+			}
 
 			m_pGCHandle = GCHandle.Alloc(m_pVTable, GCHandleType.Pinned);
 			m_pInstance = m_pGCHandle.AddrOfPinnedObject();
@@ -677,6 +899,39 @@ namespace Steamworks {
 			if (m_Instances.TryGetValue(thisptr, out ISteamMatchmakingServerFriendsResponse instance)) {
 				instance.m_FriendsRefreshComplete();
 			}
+		}
+#endif
+
+#if !NOTHISPTR && UNITY_STANDALONE_WIN && !UNITY_EDITOR && !ENABLE_IL2CPP
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalAddFriendToListNoThisPtr(CSteamID steamID, IntPtr pchName, bool bCurrentlyConnected);
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalFriendsFailedToRespondNoThisPtr();
+		[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+		public delegate void InternalFriendsRefreshCompleteNoThisPtr();
+		private void InternalOnAddFriendToListNoThisPtr(CSteamID steamID, IntPtr pchName, bool bCurrentlyConnected) {
+			m_AddFriendToList(steamID, InteropHelp.PtrToStringUTF8(pchName), bCurrentlyConnected);
+		}
+		private void InternalOnFriendsFailedToRespondNoThisPtr() {
+			m_FriendsFailedToRespond();
+		}
+		private void InternalOnFriendsRefreshCompleteNoThisPtr() {
+			m_FriendsRefreshComplete();
+		}
+
+		[StructLayout(LayoutKind.Sequential)]
+		private class VTableNoThisPtr {
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalAddFriendToListNoThisPtr m_VTAddFriendToList;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalFriendsFailedToRespondNoThisPtr m_VTFriendsFailedToRespond;
+
+			[NonSerialized]
+			[MarshalAs(UnmanagedType.FunctionPtr)]
+			public InternalFriendsRefreshCompleteNoThisPtr m_VTFriendsRefreshComplete;
 		}
 #endif
 

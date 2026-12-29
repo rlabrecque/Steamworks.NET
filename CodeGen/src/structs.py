@@ -66,6 +66,14 @@ g_SequentialStructs = (
     "MatchMakingKeyValuePair_t",
 )
 
+g_SerializableStructs = (
+    "InputAnalogActionData_t",
+    "InputDigitalActionData_t",
+    "RemotePlayInputMouseMotion_t",
+    "RemotePlayInputMouseWheel_t",
+    "RemotePlayInputKey_t",
+)
+
 g_SpecialFieldTypes = {
     "PersonaStateChange_t": {
         "m_nChangeFlags": "EPersonaChange"
@@ -137,6 +145,9 @@ def parse(struct):
         lines.append("\t" + comment)
 
     structname = struct.name
+
+    if structname in g_SerializableStructs:
+        lines.append("\t[System.Serializable]")
 
     packsize = g_CustomPackSize.get(structname, "Packsize.value")
     if g_ExplicitStructs.get(structname, False):
